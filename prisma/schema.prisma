@@ -1,0 +1,119 @@
+// This is your Prisma schema file
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+// We use Supabase directly via the JS client, this schema is for TypeScript types only
+// The actual tables are created via Supabase migrations
+
+model Customer {
+  id        String   @id @default(uuid())
+  userId    String   @default(auth().id) @map("user_id")
+
+  // Personal Information
+  fullName  String   @map("full_name")
+  email     String?
+  phone     String?
+  dateOfBirth DateTime? @map("date_of_birth")
+  gender    String?
+  city      String?
+  occupation String?
+
+  // Financial Information
+  annualIncome    Float @default(0) @map("annual_income")
+  monthlyIncome   Float @default(0) @map("monthly_income")
+  savings         Float @default(0)
+  investments     Float @default(0)
+  monthlyExpenses Float @default(0) @map("monthly_expenses")
+  loans           Float @default(0)
+
+  // Family Information
+  maritalStatus   String  @default("single") @map("marital_status")
+  childrenCount   Int     @default(0) @map("children_count")
+  dependentsCount Int     @default(0) @map("dependents_count")
+
+  // Health Information
+  height             Float?
+  weight             Float?
+  smoking            Boolean @default(false)
+  alcohol            Boolean @default(false)
+  existingDiseases   String  @default("") @map("existing_diseases")
+  existingInsurance  String  @default("") @map("existing_insurance")
+
+  // Goals and Risk Profile
+  goals             Json    @default("[]")
+  riskAppetite      String  @default("moderate") @map("risk_appetite")
+  budget            Float   @default(0)
+  preferredPremium  String  @default("monthly") @map("preferred_premium")
+
+  // Metadata
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  recommendations Recommendation[]
+
+  @@map("customers")
+}
+
+model Recommendation {
+  id          String   @id @default(uuid())
+  customerId  String   @map("customer_id")
+  userId      String   @default(auth().id) @map("user_id")
+
+  // AI Analysis
+  customerSummary   Json   @default("{}") @map("customer_summary")
+  financialAnalysis Json   @default("{}") @map("financial_analysis")
+  riskAnalysis      Json   @default("{}") @map("risk_analysis")
+
+  // Recommendations
+  recommendedInsurance Json   @default("[]") @map("recommended_insurance")
+  coverageAmount       Float  @default(0) @map("coverage_amount")
+  estimatedPremium     Float  @default(0) @map("estimated_premium")
+  alternativePlans     Json   @default("[]") @map("alternative_plans")
+
+  // Scores
+  suitabilityScore Float @default(0) @map("suitability_score")
+  confidenceScore  Float @default(0) @map("confidence_score")
+
+  // AI Output
+  aiExplanation  String @default("") @map("ai_explanation")
+  importantNotes Json   @default("[]") @map("important_notes")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  reports  Report[]
+
+  @@map("recommendations")
+}
+
+model Report {
+  id               String   @id @default(uuid())
+  recommendationId String   @map("recommendation_id")
+  userId           String   @default(auth().id) @map("user_id")
+  reportType       String   @default("full") @map("report_type")
+  fileUrl          String?  @map("file_url")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  recommendation Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+model ChatSession {
+  id        String   @id @default(uuid())
+  userId    String   @default(auth().id) @map("user_id")
+  messages  Json     @default("[]")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("chat_sessions")
+}
